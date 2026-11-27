@@ -116,6 +116,36 @@
     return formatted;
   }
 
+  function playSuccessSound() {
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(587.33, ctx.currentTime); // D5
+      osc.frequency.exponentialRampToValueAtTime(880, ctx.currentTime + 0.15); // A5
+      gain.gain.setValueAtTime(0.12, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.3);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + 0.3);
+    } catch (e) {
+      // AudioContext may be restricted before user gesture
+    }
+  }
+
+  function triggerCelebration() {
+    if (typeof confetti === 'function') {
+      confetti({
+        particleCount: 80,
+        spread: 60,
+        origin: { y: 0.8 },
+        colors: ['#6366F1', '#10B981', '#F59E0B', '#EC4899']
+      });
+    }
+  }
+
   function showToast(message, type = 'success') {
     const toast = document.createElement('div');
     toast.className = `toast ${type}`;
@@ -145,6 +175,9 @@
     document.body.className = newTheme;
     localStorage.setItem('habitpulse_theme', newTheme);
     updateThemeIcon(newTheme);
+    if (chartInstance && weeklyStats) {
+      renderWeeklyChart(weeklyStats);
+    }
   }
 
   function updateThemeIcon(theme) {
@@ -176,6 +209,9 @@
 
       renderHabits();
       renderSummaryCards();
+      if (document.getElementById('statsTab').classList.contains('active')) {
+        renderAnalyticsTab();
+      }
     } catch (err) {
       console.error(err);
       showToast('Error loading habits: ' + err.message, 'error');
@@ -340,7 +376,7 @@
 
   window.addEventListener('click', () => closeAllMenus());
 
-  // Toggle habit completion
+  // Toggle habit completion with audio and confetti
   async function toggleHabit(habitId) {
     try {
       const res = await fetch(`/api/habits/${habitId}/toggle?date=${currentDate}`, {
@@ -348,8 +384,20 @@
       });
       if (!res.ok) throw new Error('Failed to toggle habit');
       const updatedHabit = await res.json();
+
+      if (updatedHabit.completed_today) {
+        playSuccessSound();
+      }
+
       await loadData();
-      showToast(`"${updatedHabit.name}" updated! Streak: ${updatedHabit.current_streak} days 🔥`);
+
+      const allDone = allHabits.length > 0 && allHabits.every(h => h.completed_today);
+      if (allDone && updatedHabit.completed_today) {
+        triggerCelebration();
+        showToast('All daily habits completed! Outstanding consistency! 🔥', 'success');
+      } else if (updatedHabit.completed_today) {
+        showToast(`"${updatedHabit.name}" completed! Streak: ${updatedHabit.current_streak} days 🔥`);
+      }
     } catch (err) {
       showToast(err.message, 'error');
     }
@@ -397,6 +445,207 @@
       weeklyCompletionsSummary.textContent = `${weeklyStats.total_completions} check-ins this week`;
       perfectDaysCount.textContent = weeklyStats.perfect_days;
     }
+  }
+
+  // Analytics View Tab
+  function renderAnalyticsTab() {
+    if (!weeklyStats) return;
+
+    document.getElementById('weekRangeLabel').textContent = 
+      `${formatDateFriendly(weeklyStats.start_date)} — ${formatDateFriendly(weeklyStats.end_date)}`;
+    document.getElementById('chartOverallBadge').textContent = 
+      `Weekly Consistency: ${weeklyStats.overall_completion_percentage}%`;
+
+    renderWeeklyChart(weeklyStats);
+    renderStreaksLeaderboard(weeklyStats.streaks_leaderboard);
+    renderCategoryBreakdown(weeklyStats.category_breakdown);
+    renderInsights(weeklyStats);
+  }
+
+  // Chart.js Weekly Bar Chart
+  function renderWeeklyChart(stats) {
+    const ctx = document.getElementById('weeklyBarChart').getContext('2d');
+    if (chartInstance) {
+      chartInstance.destroy();
+    }
+
+    const isDark = document.body.classList.contains('theme-dark');
+    const textColor = isDark ? '#94A3B8' : '#475569';
+    const gridColor = isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(0, 0, 0, 0.06)';
+
+    const labels = stats.daily_stats.map(d => `${d.day_name} (${d.completed_count}/${d.total_habits})`);
+    const dataValues = stats.daily_stats.map(d => d.percentage);
+    const backgroundColors = stats.daily_stats.map(d => {
+      if (d.percentage === 100) return '#10B981';
+      if (d.percentage >= 60) return '#6366F1';
+      if (d.percentage > 0) return '#F59E0B';
+      return isDark ? '#334155' : '#CBD5E1';
+    });
+
+    chartInstance = new Chart(ctx, {
+      type: 'bar',
+      data: {
+        labels: labels,
+        datasets: [{
+          label: 'Daily Completion %',
+          data: dataValues,
+          backgroundColor: backgroundColors,
+          borderRadius: 8,
+          borderSkipped: false,
+          maxBarThickness: 45
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            callbacks: {
+              label: (context) => `Completion: ${context.parsed.y}%`
+            }
+          }
+        },
+        scales: {
+          y: {
+            min: 0,
+            max: 100,
+            ticks: {
+              stepSize: 25,
+              color: textColor,
+              callback: val => `${val}%`
+            },
+            grid: { color: gridColor }
+          },
+          x: {
+            ticks: { color: textColor },
+            grid: { display: false }
+          }
+        }
+      }
+    });
+  }
+
+  // Leaderboard
+  function renderStreaksLeaderboard(leaderboard) {
+    const container = document.getElementById('streaksLeaderboardContainer');
+    container.innerHTML = '';
+
+    if (!leaderboard || leaderboard.length === 0) {
+      container.innerHTML = '<p class="helper-text">No habits logged yet.</p>';
+      return;
+    }
+
+    leaderboard.slice(0, 6).forEach((item, idx) => {
+      const el = document.createElement('div');
+      el.className = 'leaderboard-item';
+
+      let rankClass = '';
+      if (idx === 0) rankClass = 'gold';
+      else if (idx === 1) rankClass = 'silver';
+      else if (idx === 2) rankClass = 'bronze';
+
+      el.innerHTML = `
+        <div class="lb-left">
+          <span class="lb-rank ${rankClass}">#${idx + 1}</span>
+          <div>
+            <div class="lb-title">${escapeHtml(item.name)}</div>
+            <div class="lb-cat">${escapeHtml(item.category)} • 7d rate: ${item.weekly_rate}%</div>
+          </div>
+        </div>
+        <div class="lb-right">
+          <div class="lb-streak" title="Current streak">
+            <i data-lucide="flame"></i> ${item.current_streak}d
+          </div>
+        </div>
+      `;
+      container.appendChild(el);
+    });
+
+    lucide.createIcons();
+  }
+
+  // Category Breakdown
+  function renderCategoryBreakdown(categories) {
+    const container = document.getElementById('categoryBreakdownContainer');
+    container.innerHTML = '';
+
+    const keys = Object.keys(categories || {});
+    if (keys.length === 0) {
+      container.innerHTML = '<p class="helper-text">No category data available.</p>';
+      return;
+    }
+
+    keys.forEach(cat => {
+      const data = categories[cat];
+      const el = document.createElement('div');
+      el.className = 'cat-bar-item';
+      el.innerHTML = `
+        <div class="cat-bar-meta">
+          <span>${escapeHtml(cat)} (${data.habit_count} ${data.habit_count === 1 ? 'habit' : 'habits'})</span>
+          <span>${data.percentage}%</span>
+        </div>
+        <div class="cat-bar-track">
+          <div class="cat-bar-fill" style="width: ${data.percentage}%;"></div>
+        </div>
+      `;
+      container.appendChild(el);
+    });
+  }
+
+  // Insights
+  function renderInsights(stats) {
+    const container = document.getElementById('insightsContent');
+    container.innerHTML = '';
+
+    const pct = stats.overall_completion_percentage;
+    let encouragement = '';
+    let icon = 'award';
+    let iconColor = '#10B981';
+
+    if (pct >= 85) {
+      encouragement = "Phenomenal discipline! You're performing in the top tier of consistency.";
+      icon = 'zap';
+      iconColor = '#F59E0B';
+    } else if (pct >= 60) {
+      encouragement = "Great momentum! Keep anchoring your daily cues to maintain this trajectory.";
+      icon = 'flame';
+      iconColor = '#6366F1';
+    } else {
+      encouragement = "Every small step counts. Focus on ticking off just 1 or 2 core habits today!";
+      icon = 'compass';
+      iconColor = '#06B6D4';
+    }
+
+    const items = [
+      {
+        icon: icon,
+        color: iconColor,
+        text: encouragement
+      },
+      {
+        icon: 'calendar-check',
+        color: '#10B981',
+        text: `You recorded <strong>${stats.perfect_days} perfect days</strong> this week where 100% of habits were checked off.`
+      },
+      {
+        icon: 'trending-up',
+        color: '#8B5CF6',
+        text: `Total check-ins this week: <strong>${stats.total_completions}</strong> across ${stats.total_active_habits} active habits.`
+      }
+    ];
+
+    items.forEach(it => {
+      const pill = document.createElement('div');
+      pill.className = 'insight-pill';
+      pill.innerHTML = `
+        <i data-lucide="${it.icon}" style="color: ${it.color};"></i>
+        <div>${it.text}</div>
+      `;
+      container.appendChild(pill);
+    });
+
+    lucide.createIcons();
   }
 
   // Date Navigator Actions
@@ -447,6 +696,27 @@
   habitSearchInput.addEventListener('input', (e) => {
     searchQuery = e.target.value;
     renderHabits();
+  });
+
+  // Tab Switching
+  tabButtons.forEach(btn => {
+    btn.addEventListener('click', () => {
+      tabButtons.forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      const tab = btn.getAttribute('data-tab');
+
+      if (tab === 'habitsTab') {
+        habitsTab.classList.add('active');
+        statsTab.classList.remove('active');
+        habitsFilterRow.style.display = 'flex';
+        renderHabits();
+      } else {
+        habitsTab.classList.remove('active');
+        statsTab.classList.add('active');
+        habitsFilterRow.style.display = 'none';
+        renderAnalyticsTab();
+      }
+    });
   });
 
   function openCreateModal() {
