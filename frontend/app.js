@@ -181,14 +181,12 @@
   }
 
   function updateThemeIcon(theme) {
-    if (themeIcon) {
-      if (theme === 'theme-light') {
-        themeIcon.setAttribute('data-lucide', 'moon');
-      } else {
-        themeIcon.setAttribute('data-lucide', 'sun');
-      }
-      lucide.createIcons();
+    if (theme === 'theme-light') {
+      themeIcon.setAttribute('data-lucide', 'moon');
+    } else {
+      themeIcon.setAttribute('data-lucide', 'sun');
     }
+    lucide.createIcons();
   }
 
   // API Calls
@@ -222,12 +220,16 @@
   function renderHabits() {
     habitsListContainer.innerHTML = '';
 
+    // Apply Filter & Search
     let filtered = allHabits.filter(h => {
+      // Category filter
       if (activeCategory !== 'all' && h.category.toLowerCase() !== activeCategory.toLowerCase()) {
         return false;
       }
+      // Status filter
       if (activeStatus === 'pending' && h.completed_today) return false;
       if (activeStatus === 'completed' && !h.completed_today) return false;
+      // Search query
       if (searchQuery.trim() !== '') {
         const q = searchQuery.toLowerCase();
         const matchName = h.name.toLowerCase().includes(q);
@@ -253,6 +255,7 @@
       const card = document.createElement('div');
       card.className = `habit-card ${habit.completed_today ? 'is-completed' : ''}`;
 
+      // 7-day sparkline dots
       let dotsHtml = '';
       const dates = Object.keys(habit.recent_history || {}).sort();
       dates.forEach(d => {
@@ -260,6 +263,11 @@
         const isTodayDot = (d === currentDate);
         dotsHtml += `<span class="day-dot ${isDone ? 'completed' : ''} ${isTodayDot ? 'today-ring' : ''}" title="${d}: ${isDone ? 'Completed' : 'Missed'}"></span>`;
       });
+
+      // Target progress text
+      const progressLabel = habit.target_count > 1 
+        ? `${habit.today_count} / ${habit.target_count} ${habit.unit}`
+        : `${habit.unit}`;
 
       card.innerHTML = `
         <div class="habit-accent-strip" style="background: ${habit.color || '#6366F1'};"></div>
@@ -320,6 +328,7 @@
   }
 
   function attachCardListeners() {
+    // Checkbox toggles
     document.querySelectorAll('.habit-check-btn').forEach(btn => {
       btn.addEventListener('click', async (e) => {
         e.stopPropagation();
@@ -328,11 +337,13 @@
       });
     });
 
+    // Menus
     document.querySelectorAll('.menu-toggle').forEach(btn => {
       btn.addEventListener('click', (e) => {
         e.stopPropagation();
         const hid = btn.getAttribute('data-id');
         const menu = document.getElementById(`menu-${hid}`);
+        // Close others
         document.querySelectorAll('.dropdown-menu').forEach(m => {
           if (m !== menu) m.classList.add('hidden');
         });
@@ -340,6 +351,7 @@
       });
     });
 
+    // Action buttons inside menu
     document.querySelectorAll('.edit-btn').forEach(btn => {
       btn.addEventListener('click', (e) => {
         e.stopPropagation();
@@ -376,7 +388,7 @@
 
   window.addEventListener('click', () => closeAllMenus());
 
-  // Toggle habit completion with audio and confetti
+  // Toggle habit completion
   async function toggleHabit(habitId) {
     try {
       const res = await fetch(`/api/habits/${habitId}/toggle?date=${currentDate}`, {
@@ -391,6 +403,7 @@
 
       await loadData();
 
+      // Check if 100% complete today
       const allDone = allHabits.length > 0 && allHabits.every(h => h.completed_today);
       if (allDone && updatedHabit.completed_today) {
         triggerCelebration();
@@ -412,6 +425,8 @@
     todayPercent.textContent = `${pct}%`;
     todayCounts.textContent = `${completed} of ${total} habits completed`;
     todayProgressBar.style.width = `${pct}%`;
+
+    // Circular SVG dasharray
     progressCircle.setAttribute('stroke-dasharray', `${pct}, 100`);
 
     if (pct === 100 && total > 0) {
@@ -428,6 +443,7 @@
       completionStatusBadge.style.color = 'var(--text-muted)';
     }
 
+    // Top active streak
     let bestHabit = null;
     let maxStreak = 0;
     allHabits.forEach(h => {
@@ -438,8 +454,9 @@
     });
 
     topActiveStreak.textContent = maxStreak;
-    topStreakHabit.textContent = bestHabit ? bestHabit.name : 'No active habits yet';
+    topStreakHabit.textContent = bestHabit ? bestHabit.name : 'No active streaks yet';
 
+    // Weekly summary
     if (weeklyStats) {
       weeklyConsistencyRate.textContent = `${weeklyStats.overall_completion_percentage}%`;
       weeklyCompletionsSummary.textContent = `${weeklyStats.total_completions} check-ins this week`;
@@ -679,6 +696,7 @@
     }
   });
 
+  // Category and Status Filters
   categoryChips.addEventListener('click', (e) => {
     if (e.target.classList.contains('chip')) {
       categoryChips.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
@@ -719,6 +737,7 @@
     });
   });
 
+  // Create & Edit Habit Modal
   function openCreateModal() {
     modalTitle.textContent = 'Create New Habit';
     formHabitId.value = '';
@@ -761,6 +780,7 @@
     });
   }
 
+  // Color & Icon Picker clicks
   document.getElementById('colorPickerGrid').addEventListener('click', (e) => {
     if (e.target.classList.contains('color-dot')) {
       selectedColor = e.target.getAttribute('data-color');
@@ -820,6 +840,7 @@
     }
   });
 
+  // Delete Habit
   async function deleteHabit(habitId) {
     try {
       const res = await fetch(`/api/habits/${habitId}`, { method: 'DELETE' });
@@ -831,6 +852,7 @@
     }
   }
 
+  // Log Modal Handling
   function openLogModal(habitId) {
     const habit = allHabits.find(h => h.id === habitId);
     if (!habit) return;
@@ -891,6 +913,7 @@
     }
   });
 
+  // Backup & Restore
   exportModalBtn.addEventListener('click', () => backupModal.classList.remove('hidden'));
   closeBackupModalBtn.addEventListener('click', () => backupModal.classList.add('hidden'));
 
@@ -962,6 +985,73 @@
     });
   }
 
+  // Theme & Device Mode
+  const deviceStage = document.getElementById('deviceStage');
+  const modeTabletPortraitBtn = document.getElementById('modeTabletPortraitBtn');
+  const modeTabletLandscapeBtn = document.getElementById('modeTabletLandscapeBtn');
+  const modeMobileBtn = document.getElementById('modeMobileBtn');
+  const modeFullscreenBtn = document.getElementById('modeFullscreenBtn');
+  const statusClock = document.getElementById('statusClock');
+  const statusDateSub = document.getElementById('statusDateSub');
+
+  function initDeviceMode() {
+    const saved = localStorage.getItem('habitpulse_device_mode') || 'mode-tablet-portrait';
+    setDeviceMode(saved);
+
+    if (modeTabletPortraitBtn) {
+      modeTabletPortraitBtn.addEventListener('click', () => setDeviceMode('mode-tablet-portrait'));
+    }
+    if (modeTabletLandscapeBtn) {
+      modeTabletLandscapeBtn.addEventListener('click', () => setDeviceMode('mode-tablet-landscape'));
+    }
+    if (modeMobileBtn) {
+      modeMobileBtn.addEventListener('click', () => setDeviceMode('mode-mobile'));
+    }
+    if (modeFullscreenBtn) {
+      modeFullscreenBtn.addEventListener('click', () => setDeviceMode('mode-fullscreen'));
+    }
+  }
+
+  function setDeviceMode(mode) {
+    if (!deviceStage) return;
+    deviceStage.className = `device-stage ${mode}`;
+    localStorage.setItem('habitpulse_device_mode', mode);
+
+    const buttons = [
+      { el: modeTabletPortraitBtn, mode: 'mode-tablet-portrait' },
+      { el: modeTabletLandscapeBtn, mode: 'mode-tablet-landscape' },
+      { el: modeMobileBtn, mode: 'mode-mobile' },
+      { el: modeFullscreenBtn, mode: 'mode-fullscreen' }
+    ];
+
+    buttons.forEach(b => {
+      if (b.el) b.el.classList.toggle('active', b.mode === mode);
+    });
+
+    setTimeout(() => {
+      if (chartInstance && weeklyStats) {
+        chartInstance.resize();
+      }
+    }, 360);
+  }
+
+  function startLiveStatusClock() {
+    function tick() {
+      const now = new Date();
+      if (statusClock) {
+        statusClock.textContent = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      }
+      if (statusDateSub) {
+        statusDateSub.textContent = now.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' });
+      }
+    }
+    tick();
+    setInterval(tick, 1000);
+  }
+
+  // Initialize
   initTheme();
+  initDeviceMode();
+  startLiveStatusClock();
   loadData();
 })();

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>HabitPulse - Daily Habit & Productivity Tracker</title>
+  <title>HabitPulse - Tablet Habit & Productivity Tracker</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
@@ -16,420 +16,505 @@
   <link rel="stylesheet" href="/static/styles.css">
 </head>
 <body class="theme-dark">
-  <div class="app-container">
+
+  <!-- Outer Stage with Ambient Background & Device Switcher -->
+  <div class="device-stage mode-tablet-portrait" id="deviceStage">
     
-    <!-- Top Navigation Bar -->
-    <header class="navbar">
-      <div class="nav-brand">
-        <div class="brand-icon">
-          <i data-lucide="flame"></i>
-        </div>
-        <div class="brand-text">
-          <h1>HabitPulse</h1>
-          <span class="brand-sub">Daily Routine & Habit Tracker</span>
+    <!-- Top Floating Device Controller -->
+    <header class="device-control-bar" id="deviceControlBar">
+      <div class="device-bar-left">
+        <div class="device-pill-brand">
+          <i data-lucide="tablet"></i>
+          <span>Tablet Screen Mode</span>
         </div>
       </div>
 
-      <!-- Date Navigator -->
-      <div class="date-navigator">
-        <button id="prevDayBtn" class="nav-icon-btn" title="Previous Day">
-          <i data-lucide="chevron-left"></i>
+      <div class="device-mode-switchers">
+        <button class="device-mode-btn active" id="modeTabletPortraitBtn" title="Tablet Portrait View (820px)">
+          <i data-lucide="tablet"></i>
+          <span>Tablet Portrait</span>
         </button>
-        <div class="date-display" id="datePickerTrigger">
-          <i data-lucide="calendar"></i>
-          <span id="currentDateLabel">Today, Nov 26</span>
-          <input type="date" id="hiddenDatePicker" class="hidden-date-input">
-        </div>
-        <button id="nextDayBtn" class="nav-icon-btn" title="Next Day">
-          <i data-lucide="chevron-right"></i>
+        <button class="device-mode-btn" id="modeTabletLandscapeBtn" title="Tablet Landscape View (1080px)">
+          <i data-lucide="monitor"></i>
+          <span>Tablet Landscape</span>
         </button>
-        <button id="todayBtn" class="today-badge" title="Jump to Today">Today</button>
+        <button class="device-mode-btn" id="modeMobileBtn" title="Phone Screen (400px)">
+          <i data-lucide="smartphone"></i>
+          <span>Mobile</span>
+        </button>
+        <button class="device-mode-btn" id="modeFullscreenBtn" title="Expand to Full Browser Width">
+          <i data-lucide="maximize-2"></i>
+          <span>Full Screen</span>
+        </button>
       </div>
 
-      <!-- Action Utilities -->
-      <div class="nav-actions">
-        <button id="themeToggleBtn" class="btn-ghost" title="Toggle Theme">
+      <div class="device-bar-right">
+        <button id="themeToggleBtn" class="device-action-btn" title="Toggle Light/Dark Theme">
           <i data-lucide="sun" id="themeIcon"></i>
-        </button>
-        <button id="exportModalBtn" class="btn-ghost" title="Backup & Restore">
-          <i data-lucide="database"></i>
-          <span>Backup</span>
-        </button>
-        <button id="openNewHabitBtn" class="btn-primary">
-          <i data-lucide="plus-circle"></i>
-          <span>Add Habit</span>
         </button>
       </div>
     </header>
 
-    <!-- Main Dashboard Grid -->
-    <main class="main-content">
+    <!-- Tablet Hardware Shell / Chassis -->
+    <div class="tablet-chassis" id="tabletChassis">
       
-      <!-- Top Metrics Bar -->
-      <section class="summary-cards-grid">
-        <div class="summary-card card-progress">
-          <div class="card-meta">
-            <span class="card-title">Today's Progress</span>
-            <span class="card-badge" id="completionStatusBadge">In Progress</span>
-          </div>
-          <div class="progress-stats">
-            <div class="stat-highlight">
-              <span class="stat-number" id="todayPercent">0%</span>
-              <span class="stat-sub" id="todayCounts">0 of 0 habits completed</span>
-            </div>
-            <div class="circular-progress-wrap">
-              <svg class="circular-chart" viewBox="0 0 36 36">
-                <path class="circle-bg" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"/>
-                <path id="progressCircle" class="circle-fill" stroke-dasharray="0, 100" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"/>
-              </svg>
-            </div>
-          </div>
-          <div class="linear-progress-bar">
-            <div class="progress-track" id="todayProgressBar" style="width: 0%"></div>
-          </div>
-        </div>
+      <!-- Side Hardware Buttons -->
+      <div class="hw-button hw-power"></div>
+      <div class="hw-button hw-vol-up"></div>
+      <div class="hw-button hw-vol-down"></div>
 
-        <div class="summary-card card-streak">
-          <div class="card-icon-box orange">
-            <i data-lucide="flame"></i>
-          </div>
-          <div class="card-info">
-            <span class="card-title">Top Active Streak</span>
-            <div class="stat-group">
-              <span class="stat-number" id="topActiveStreak">0</span>
-              <span class="stat-unit">days</span>
-            </div>
-            <span class="card-desc" id="topStreakHabit">No active habits</span>
-          </div>
-        </div>
-
-        <div class="summary-card card-consistency">
-          <div class="card-icon-box green">
-            <i data-lucide="trending-up"></i>
-          </div>
-          <div class="card-info">
-            <span class="card-title">Weekly Consistency</span>
-            <div class="stat-group">
-              <span class="stat-number" id="weeklyConsistencyRate">0%</span>
-            </div>
-            <span class="card-desc" id="weeklyCompletionsSummary">0 check-ins this week</span>
-          </div>
-        </div>
-
-        <div class="summary-card card-perfect">
-          <div class="card-icon-box purple">
-            <i data-lucide="award"></i>
-          </div>
-          <div class="card-info">
-            <span class="card-title">Perfect Days</span>
-            <div class="stat-group">
-              <span class="stat-number" id="perfectDaysCount">0</span>
-              <span class="stat-unit">this week</span>
-            </div>
-            <span class="card-desc" id="perfectDaysNote">100% completion days</span>
-          </div>
-        </div>
-      </section>
-
-      <!-- Habit Content & Analytics Section Tabs -->
-      <div class="dashboard-controls">
-        <!-- Tab Switcher -->
-        <div class="view-tabs">
-          <button class="tab-btn active" data-tab="habitsTab">
-            <i data-lucide="check-square"></i>
-            <span>Habits & Routines</span>
-          </button>
-          <button class="tab-btn" data-tab="statsTab">
-            <i data-lucide="bar-chart-3"></i>
-            <span>Weekly Analytics & Streaks</span>
-          </button>
-        </div>
-
-        <!-- Filter & Search (Visible on Habits Tab) -->
-        <div class="filters-row" id="habitsFilterRow">
-          <div class="search-input-wrap">
-            <i data-lucide="search"></i>
-            <input type="text" id="habitSearchInput" placeholder="Search habits..." autocomplete="off">
-          </div>
-
-          <div class="category-chips" id="categoryChips">
-            <button class="chip active" data-category="all">All</button>
-            <button class="chip" data-category="Health">Health</button>
-            <button class="chip" data-category="Fitness">Fitness</button>
-            <button class="chip" data-category="Productivity">Productivity</button>
-            <button class="chip" data-category="Mindfulness">Mindfulness</button>
-            <button class="chip" data-category="Learning">Learning</button>
-          </div>
-
-          <div class="filter-dropdown-wrap">
-            <select id="statusFilterSelect" class="styled-select">
-              <option value="all">Status: All</option>
-              <option value="pending">Pending Today</option>
-              <option value="completed">Completed Today</option>
-            </select>
-          </div>
-        </div>
-      </div>
-
-      <!-- TAB 1: Habits List View -->
-      <section id="habitsTab" class="tab-content active">
-        <div class="habits-grid" id="habitsListContainer">
-          <div class="loading-state">
-            <div class="spinner"></div>
-            <p>Loading your daily habits...</p>
-          </div>
-        </div>
+      <!-- Tablet Bezel Area -->
+      <div class="tablet-bezel">
         
-        <!-- Empty State -->
-        <div class="empty-state hidden" id="emptyStateContainer">
-          <div class="empty-icon">
-            <i data-lucide="sparkles"></i>
-          </div>
-          <h3>No Habits Found</h3>
-          <p id="emptyStateMsg">Start building momentum by creating your first daily habit.</p>
-          <button class="btn-primary" id="emptyCreateBtn">
-            <i data-lucide="plus-circle"></i>
-            <span>Create First Habit</span>
-          </button>
+        <!-- Front Camera & Sensor Notch -->
+        <div class="tablet-camera-notch">
+          <div class="camera-lens"></div>
+          <div class="sensor-dot"></div>
         </div>
-      </section>
 
-      <!-- TAB 2: Weekly Analytics & Streaks View -->
-      <section id="statsTab" class="tab-content">
-        <div class="analytics-layout">
+        <!-- Tablet Screen Viewport -->
+        <div class="tablet-screen-viewport" id="tabletScreenViewport">
           
-          <!-- Weekly Completion Trend Chart -->
-          <div class="analytics-card chart-card">
-            <div class="card-header">
-              <div>
-                <h3>Weekly Completion Overview</h3>
-                <p class="subtitle" id="weekRangeLabel">Last 7 Days Progress</p>
+          <!-- Tablet OS Status Bar -->
+          <div class="tablet-status-bar" id="tabletStatusBar">
+            <div class="status-left">
+              <span id="statusClock">9:41 AM</span>
+              <span class="status-date-sub" id="statusDateSub">Thu, Nov 26</span>
+            </div>
+            <div class="status-center">
+              <span class="status-app-title">HabitPulse OS</span>
+            </div>
+            <div class="status-right">
+              <i data-lucide="wifi"></i>
+              <span class="battery-label">100%</span>
+              <div class="battery-icon-pill">
+                <div class="battery-fill" style="width: 100%;"></div>
               </div>
-              <div class="chart-badge" id="chartOverallBadge">Consistency: 85%</div>
-            </div>
-            <div class="chart-container">
-              <canvas id="weeklyBarChart"></canvas>
             </div>
           </div>
 
-          <!-- Streaks Leaderboard -->
-          <div class="analytics-card leaderboard-card">
-            <div class="card-header">
-              <div>
-                <h3>Consistency Leaderboard</h3>
-                <p class="subtitle">Longest and current streak leaders</p>
+          <!-- Habit Tracker Application Inside Tablet -->
+          <div class="app-container">
+            
+            <!-- Tablet App Navbar -->
+            <header class="navbar">
+              <div class="nav-brand">
+                <div class="brand-icon">
+                  <i data-lucide="flame"></i>
+                </div>
+                <div class="brand-text">
+                  <h1>HabitPulse</h1>
+                  <span class="brand-sub">Daily Routine & Habit Tracker</span>
+                </div>
               </div>
-              <i data-lucide="trophy" class="icon-trophy"></i>
-            </div>
-            <div class="leaderboard-list" id="streaksLeaderboardContainer"></div>
-          </div>
 
-          <!-- Category Breakdown -->
-          <div class="analytics-card category-analytics-card">
-            <div class="card-header">
-              <div>
-                <h3>Category Breakdown</h3>
-                <p class="subtitle">Weekly completion percentage by category</p>
+              <!-- Date Navigator -->
+              <div class="date-navigator">
+                <button id="prevDayBtn" class="nav-icon-btn" title="Previous Day">
+                  <i data-lucide="chevron-left"></i>
+                </button>
+                <div class="date-display" id="datePickerTrigger">
+                  <i data-lucide="calendar"></i>
+                  <span id="currentDateLabel">Today, Nov 26</span>
+                  <input type="date" id="hiddenDatePicker" class="hidden-date-input">
+                </div>
+                <button id="nextDayBtn" class="nav-icon-btn" title="Next Day">
+                  <i data-lucide="chevron-right"></i>
+                </button>
+                <button id="todayBtn" class="today-badge" title="Jump to Today">Today</button>
               </div>
-              <i data-lucide="pie-chart" class="icon-accent"></i>
-            </div>
-            <div class="category-bars-list" id="categoryBreakdownContainer"></div>
-          </div>
 
-          <!-- Routine & Consistency Insights Card -->
-          <div class="analytics-card routine-insights-card">
-            <div class="card-header">
-              <div>
-                <h3>Habit Insights & Milestones</h3>
-                <p class="subtitle">Personalized feedback based on your logs</p>
+              <!-- Action Utilities -->
+              <div class="nav-actions">
+                <button id="exportModalBtn" class="btn-ghost" title="Backup & Restore">
+                  <i data-lucide="database"></i>
+                  <span>Backup</span>
+                </button>
+                <button id="openNewHabitBtn" class="btn-primary">
+                  <i data-lucide="plus-circle"></i>
+                  <span>Add Habit</span>
+                </button>
               </div>
-              <i data-lucide="lightbulb" class="icon-accent"></i>
+            </header>
+
+            <!-- Main Content Area -->
+            <main class="main-content">
+              
+              <!-- Top Metrics Summary Cards -->
+              <section class="summary-cards-grid">
+                <div class="summary-card card-progress">
+                  <div class="card-meta">
+                    <span class="card-title">Today's Progress</span>
+                    <span class="card-badge" id="completionStatusBadge">In Progress</span>
+                  </div>
+                  <div class="progress-stats">
+                    <div class="stat-highlight">
+                      <span class="stat-number" id="todayPercent">0%</span>
+                      <span class="stat-sub" id="todayCounts">0 of 0 habits completed</span>
+                    </div>
+                    <div class="circular-progress-wrap">
+                      <svg class="circular-chart" viewBox="0 0 36 36">
+                        <path class="circle-bg" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"/>
+                        <path id="progressCircle" class="circle-fill" stroke-dasharray="0, 100" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"/>
+                      </svg>
+                    </div>
+                  </div>
+                  <div class="linear-progress-bar">
+                    <div class="progress-track" id="todayProgressBar" style="width: 0%"></div>
+                  </div>
+                </div>
+
+                <div class="summary-card card-streak">
+                  <div class="card-icon-box orange">
+                    <i data-lucide="flame"></i>
+                  </div>
+                  <div class="card-info">
+                    <span class="card-title">Top Active Streak</span>
+                    <div class="stat-group">
+                      <span class="stat-number" id="topActiveStreak">0</span>
+                      <span class="stat-unit">days</span>
+                    </div>
+                    <span class="card-desc" id="topStreakHabit">No active habits</span>
+                  </div>
+                </div>
+
+                <div class="summary-card card-consistency">
+                  <div class="card-icon-box green">
+                    <i data-lucide="trending-up"></i>
+                  </div>
+                  <div class="card-info">
+                    <span class="card-title">Weekly Consistency</span>
+                    <div class="stat-group">
+                      <span class="stat-number" id="weeklyConsistencyRate">0%</span>
+                    </div>
+                    <span class="card-desc" id="weeklyCompletionsSummary">0 check-ins this week</span>
+                  </div>
+                </div>
+
+                <div class="summary-card card-perfect">
+                  <div class="card-icon-box purple">
+                    <i data-lucide="award"></i>
+                  </div>
+                  <div class="card-info">
+                    <span class="card-title">Perfect Days</span>
+                    <div class="stat-group">
+                      <span class="stat-number" id="perfectDaysCount">0</span>
+                      <span class="stat-unit">this week</span>
+                    </div>
+                    <span class="card-desc" id="perfectDaysNote">100% completion days</span>
+                  </div>
+                </div>
+              </section>
+
+              <!-- Dashboard Tab Controls & Search -->
+              <div class="dashboard-controls">
+                <div class="view-tabs">
+                  <button class="tab-btn active" data-tab="habitsTab">
+                    <i data-lucide="check-square"></i>
+                    <span>Habits & Routines</span>
+                  </button>
+                  <button class="tab-btn" data-tab="statsTab">
+                    <i data-lucide="bar-chart-3"></i>
+                    <span>Weekly Analytics & Streaks</span>
+                  </button>
+                </div>
+
+                <!-- Filter & Search (Visible on Habits Tab) -->
+                <div class="filters-row" id="habitsFilterRow">
+                  <div class="search-input-wrap">
+                    <i data-lucide="search"></i>
+                    <input type="text" id="habitSearchInput" placeholder="Search habits..." autocomplete="off">
+                  </div>
+
+                  <div class="category-chips" id="categoryChips">
+                    <button class="chip active" data-category="all">All</button>
+                    <button class="chip" data-category="Health">Health</button>
+                    <button class="chip" data-category="Fitness">Fitness</button>
+                    <button class="chip" data-category="Productivity">Productivity</button>
+                    <button class="chip" data-category="Mindfulness">Mindfulness</button>
+                    <button class="chip" data-category="Learning">Learning</button>
+                  </div>
+
+                  <div class="filter-dropdown-wrap">
+                    <select id="statusFilterSelect" class="styled-select">
+                      <option value="all">Status: All</option>
+                      <option value="pending">Pending Today</option>
+                      <option value="completed">Completed Today</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+
+              <!-- TAB 1: Habits List View -->
+              <section id="habitsTab" class="tab-content active">
+                <div class="habits-grid" id="habitsListContainer">
+                  <div class="loading-state">
+                    <div class="spinner"></div>
+                    <p>Loading your daily habits...</p>
+                  </div>
+                </div>
+                
+                <!-- Empty State -->
+                <div class="empty-state hidden" id="emptyStateContainer">
+                  <div class="empty-icon">
+                    <i data-lucide="sparkles"></i>
+                  </div>
+                  <h3>No Habits Found</h3>
+                  <p id="emptyStateMsg">Start building momentum by creating your first daily habit.</p>
+                  <button class="btn-primary" id="emptyCreateBtn">
+                    <i data-lucide="plus-circle"></i>
+                    <span>Create First Habit</span>
+                  </button>
+                </div>
+              </section>
+
+              <!-- TAB 2: Weekly Analytics & Streaks View -->
+              <section id="statsTab" class="tab-content">
+                <div class="analytics-layout">
+                  
+                  <!-- Weekly Completion Trend Chart -->
+                  <div class="analytics-card chart-card">
+                    <div class="card-header">
+                      <div>
+                        <h3>Weekly Completion Overview</h3>
+                        <p class="subtitle" id="weekRangeLabel">Last 7 Days Progress</p>
+                      </div>
+                      <div class="chart-badge" id="chartOverallBadge">Consistency: 85%</div>
+                    </div>
+                    <div class="chart-container">
+                      <canvas id="weeklyBarChart"></canvas>
+                    </div>
+                  </div>
+
+                  <!-- Streaks Leaderboard -->
+                  <div class="analytics-card leaderboard-card">
+                    <div class="card-header">
+                      <div>
+                        <h3>Consistency Leaderboard</h3>
+                        <p class="subtitle">Longest and current streak leaders</p>
+                      </div>
+                      <i data-lucide="trophy" class="icon-trophy"></i>
+                    </div>
+                    <div class="leaderboard-list" id="streaksLeaderboardContainer"></div>
+                  </div>
+
+                  <!-- Category Breakdown -->
+                  <div class="analytics-card category-analytics-card">
+                    <div class="card-header">
+                      <div>
+                        <h3>Category Breakdown</h3>
+                        <p class="subtitle">Weekly completion percentage by category</p>
+                      </div>
+                      <i data-lucide="pie-chart" class="icon-accent"></i>
+                    </div>
+                    <div class="category-bars-list" id="categoryBreakdownContainer"></div>
+                  </div>
+
+                  <!-- Routine & Consistency Insights Card -->
+                  <div class="analytics-card routine-insights-card">
+                    <div class="card-header">
+                      <div>
+                        <h3>Habit Insights & Milestones</h3>
+                        <p class="subtitle">Personalized feedback based on your logs</p>
+                      </div>
+                      <i data-lucide="lightbulb" class="icon-accent"></i>
+                    </div>
+                    <div class="insights-content" id="insightsContent"></div>
+                  </div>
+
+                </div>
+              </section>
+
+            </main>
+
+            <!-- Modal: Add / Edit Habit -->
+            <div class="modal-overlay hidden" id="habitModal">
+              <div class="modal-box">
+                <div class="modal-header">
+                  <h2 id="modalTitle">Create New Habit</h2>
+                  <button class="btn-close" id="closeHabitModalBtn">
+                    <i data-lucide="x"></i>
+                  </button>
+                </div>
+                <form id="habitForm" class="modal-form">
+                  <input type="hidden" id="formHabitId">
+                  
+                  <div class="form-group">
+                    <label for="habitName">Habit Name <span class="required">*</span></label>
+                    <input type="text" id="habitName" placeholder="e.g., Morning Meditation, Read 20 Pages" required maxlength="100">
+                  </div>
+
+                  <div class="form-group">
+                    <label for="habitDescription">Description / Why it matters</label>
+                    <textarea id="habitDescription" rows="2" placeholder="e.g., Maintain mental clarity and reduce stress"></textarea>
+                  </div>
+
+                  <div class="form-row">
+                    <div class="form-group flex-1">
+                      <label for="habitCategory">Category</label>
+                      <select id="habitCategory">
+                        <option value="Health">Health</option>
+                        <option value="Fitness">Fitness</option>
+                        <option value="Productivity">Productivity</option>
+                        <option value="Mindfulness">Mindfulness</option>
+                        <option value="Learning">Learning</option>
+                        <option value="Personal Care">Personal Care</option>
+                        <option value="General">General</option>
+                      </select>
+                    </div>
+                    <div class="form-group flex-1">
+                      <label for="habitFrequency">Frequency</label>
+                      <select id="habitFrequency">
+                        <option value="daily">Every Day</option>
+                        <option value="weekdays">Weekdays Only</option>
+                        <option value="weekends">Weekends Only</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div class="form-row">
+                    <div class="form-group flex-1">
+                      <label for="habitTarget">Daily Target</label>
+                      <input type="number" id="habitTarget" min="1" value="1" required>
+                    </div>
+                    <div class="form-group flex-1">
+                      <label for="habitUnit">Unit</label>
+                      <input type="text" id="habitUnit" placeholder="e.g. times, mins, pages, ml" value="times" required>
+                    </div>
+                  </div>
+
+                  <div class="form-group">
+                    <label>Color Accent</label>
+                    <div class="color-picker-grid" id="colorPickerGrid">
+                      <button type="button" class="color-dot active" data-color="#6366F1" style="background:#6366F1;"></button>
+                      <button type="button" class="color-dot" data-color="#8B5CF6" style="background:#8B5CF6;"></button>
+                      <button type="button" class="color-dot" data-color="#06B6D4" style="background:#06B6D4;"></button>
+                      <button type="button" class="color-dot" data-color="#10B981" style="background:#10B981;"></button>
+                      <button type="button" class="color-dot" data-color="#F59E0B" style="background:#F59E0B;"></button>
+                      <button type="button" class="color-dot" data-color="#EF4444" style="background:#EF4444;"></button>
+                      <button type="button" class="color-dot" data-color="#EC4899" style="background:#EC4899;"></button>
+                      <button type="button" class="color-dot" data-color="#14B8A6" style="background:#14B8A6;"></button>
+                    </div>
+                  </div>
+
+                  <div class="form-group">
+                    <label>Icon</label>
+                    <div class="icon-picker-grid" id="iconPickerGrid">
+                      <button type="button" class="icon-option active" data-icon="check-circle"><i data-lucide="check-circle"></i></button>
+                      <button type="button" class="icon-option" data-icon="flame"><i data-lucide="flame"></i></button>
+                      <button type="button" class="icon-option" data-icon="droplet"><i data-lucide="droplet"></i></button>
+                      <button type="button" class="icon-option" data-icon="book-open"><i data-lucide="book-open"></i></button>
+                      <button type="button" class="icon-option" data-icon="brain"><i data-lucide="brain"></i></button>
+                      <button type="button" class="icon-option" data-icon="zap"><i data-lucide="zap"></i></button>
+                      <button type="button" class="icon-option" data-icon="heart"><i data-lucide="heart"></i></button>
+                      <button type="button" class="icon-option" data-icon="coffee"><i data-lucide="coffee"></i></button>
+                      <button type="button" class="icon-option" data-icon="award"><i data-lucide="award"></i></button>
+                      <button type="button" class="icon-option" data-icon="sun"><i data-lucide="sun"></i></button>
+                    </div>
+                  </div>
+
+                  <div class="modal-footer">
+                    <button type="button" class="btn-secondary" id="cancelHabitBtn">Cancel</button>
+                    <button type="submit" class="btn-primary" id="saveHabitBtn">Save Habit</button>
+                  </div>
+                </form>
+              </div>
             </div>
-            <div class="insights-content" id="insightsContent"></div>
-          </div>
 
-        </div>
-      </section>
+            <!-- Modal: Log Progress & Notes -->
+            <div class="modal-overlay hidden" id="logModal">
+              <div class="modal-box">
+                <div class="modal-header">
+                  <h2 id="logModalTitle">Log Habit Progress</h2>
+                  <button class="btn-close" id="closeLogModalBtn">
+                    <i data-lucide="x"></i>
+                  </button>
+                </div>
+                <form id="logForm" class="modal-form">
+                  <input type="hidden" id="logHabitId">
+                  <p class="modal-subtitle" id="logHabitSubtitle"></p>
 
-    </main>
+                  <div class="form-group">
+                    <label for="logCountInput">Progress Value (<span id="logUnitLabel">times</span>)</label>
+                    <div class="counter-input-row">
+                      <button type="button" class="counter-btn" id="decLogBtn">-</button>
+                      <input type="number" id="logCountInput" min="0" required>
+                      <button type="button" class="counter-btn" id="incLogBtn">+</button>
+                    </div>
+                    <small class="helper-text" id="logTargetHelper">Target: 1</small>
+                  </div>
 
-    <!-- Modal: Add / Edit Habit -->
-    <div class="modal-overlay hidden" id="habitModal">
-      <div class="modal-box">
-        <div class="modal-header">
-          <h2 id="modalTitle">Create New Habit</h2>
-          <button class="btn-close" id="closeHabitModalBtn">
-            <i data-lucide="x"></i>
-          </button>
-        </div>
-        <form id="habitForm" class="modal-form">
-          <input type="hidden" id="formHabitId">
-          
-          <div class="form-group">
-            <label for="habitName">Habit Name <span class="required">*</span></label>
-            <input type="text" id="habitName" placeholder="e.g., Morning Meditation, Read 20 Pages" required maxlength="100">
-          </div>
+                  <div class="form-group">
+                    <label for="logNotesInput">Reflection / Notes</label>
+                    <textarea id="logNotesInput" rows="2" placeholder="How did it feel today? Any wins or challenges?"></textarea>
+                  </div>
 
-          <div class="form-group">
-            <label for="habitDescription">Description / Why it matters</label>
-            <textarea id="habitDescription" rows="2" placeholder="e.g., Maintain mental clarity and reduce stress"></textarea>
-          </div>
-
-          <div class="form-row">
-            <div class="form-group flex-1">
-              <label for="habitCategory">Category</label>
-              <select id="habitCategory">
-                <option value="Health">Health</option>
-                <option value="Fitness">Fitness</option>
-                <option value="Productivity">Productivity</option>
-                <option value="Mindfulness">Mindfulness</option>
-                <option value="Learning">Learning</option>
-                <option value="Personal Care">Personal Care</option>
-                <option value="General">General</option>
-              </select>
+                  <div class="modal-footer">
+                    <button type="button" class="btn-secondary" id="cancelLogBtn">Cancel</button>
+                    <button type="submit" class="btn-primary">Save Progress</button>
+                  </div>
+                </form>
+              </div>
             </div>
-            <div class="form-group flex-1">
-              <label for="habitFrequency">Frequency</label>
-              <select id="habitFrequency">
-                <option value="daily">Every Day</option>
-                <option value="weekdays">Weekdays Only</option>
-                <option value="weekends">Weekends Only</option>
-              </select>
+
+            <!-- Modal: Backup & Restore (JSON / SQLite) -->
+            <div class="modal-overlay hidden" id="backupModal">
+              <div class="modal-box">
+                <div class="modal-header">
+                  <h2>Backup & Data Management</h2>
+                  <button class="btn-close" id="closeBackupModalBtn">
+                    <i data-lucide="x"></i>
+                  </button>
+                </div>
+                <div class="backup-content">
+                  <div class="backup-card">
+                    <div class="backup-icon"><i data-lucide="download"></i></div>
+                    <div class="backup-desc">
+                      <h4>Export JSON Backup</h4>
+                      <p>Download all your habits and completion logs as a portable JSON file.</p>
+                    </div>
+                    <button class="btn-secondary" id="exportJsonBtn">Download JSON</button>
+                  </div>
+
+                  <div class="backup-card">
+                    <div class="backup-icon"><i data-lucide="upload"></i></div>
+                    <div class="backup-desc">
+                      <h4>Restore from JSON</h4>
+                      <p>Import habits and historical logs from a previously saved JSON backup.</p>
+                    </div>
+                    <label class="btn-secondary file-upload-label">
+                      <span>Choose File</span>
+                      <input type="file" id="importJsonFileInput" accept=".json" class="hidden-file-input">
+                    </label>
+                  </div>
+
+                  <div class="backup-card danger-zone">
+                    <div class="backup-icon"><i data-lucide="refresh-cw"></i></div>
+                    <div class="backup-desc">
+                      <h4>Reset Demo Data</h4>
+                      <p>Reload sample habits and 14 days of realistic streak history.</p>
+                    </div>
+                    <button class="btn-danger-outline" id="reseedDemoBtn">Reset Demo</button>
+                  </div>
+                </div>
+              </div>
             </div>
+
+            <!-- Toast Notification Container -->
+            <div id="toastContainer" class="toast-container"></div>
+
           </div>
 
-          <div class="form-row">
-            <div class="form-group flex-1">
-              <label for="habitTarget">Daily Target</label>
-              <input type="number" id="habitTarget" min="1" value="1" required>
-            </div>
-            <div class="form-group flex-1">
-              <label for="habitUnit">Unit</label>
-              <input type="text" id="habitUnit" placeholder="e.g. times, mins, pages, ml" value="times" required>
-            </div>
+          <!-- Tablet Bottom Home Indicator Bar -->
+          <div class="tablet-home-indicator-wrap">
+            <div class="tablet-home-indicator"></div>
           </div>
 
-          <div class="form-group">
-            <label>Color Accent</label>
-            <div class="color-picker-grid" id="colorPickerGrid">
-              <button type="button" class="color-dot active" data-color="#6366F1" style="background:#6366F1;"></button>
-              <button type="button" class="color-dot" data-color="#8B5CF6" style="background:#8B5CF6;"></button>
-              <button type="button" class="color-dot" data-color="#06B6D4" style="background:#06B6D4;"></button>
-              <button type="button" class="color-dot" data-color="#10B981" style="background:#10B981;"></button>
-              <button type="button" class="color-dot" data-color="#F59E0B" style="background:#F59E0B;"></button>
-              <button type="button" class="color-dot" data-color="#EF4444" style="background:#EF4444;"></button>
-              <button type="button" class="color-dot" data-color="#EC4899" style="background:#EC4899;"></button>
-              <button type="button" class="color-dot" data-color="#14B8A6" style="background:#14B8A6;"></button>
-            </div>
-          </div>
+        </div> <!-- /tablet-screen-viewport -->
+      </div> <!-- /tablet-bezel -->
+    </div> <!-- /tablet-chassis -->
 
-          <div class="form-group">
-            <label>Icon</label>
-            <div class="icon-picker-grid" id="iconPickerGrid">
-              <button type="button" class="icon-option active" data-icon="check-circle"><i data-lucide="check-circle"></i></button>
-              <button type="button" class="icon-option" data-icon="flame"><i data-lucide="flame"></i></button>
-              <button type="button" class="icon-option" data-icon="droplet"><i data-lucide="droplet"></i></button>
-              <button type="button" class="icon-option" data-icon="book-open"><i data-lucide="book-open"></i></button>
-              <button type="button" class="icon-option" data-icon="brain"><i data-lucide="brain"></i></button>
-              <button type="button" class="icon-option" data-icon="zap"><i data-lucide="zap"></i></button>
-              <button type="button" class="icon-option" data-icon="heart"><i data-lucide="heart"></i></button>
-              <button type="button" class="icon-option" data-icon="coffee"><i data-lucide="coffee"></i></button>
-              <button type="button" class="icon-option" data-icon="award"><i data-lucide="award"></i></button>
-              <button type="button" class="icon-option" data-icon="sun"><i data-lucide="sun"></i></button>
-            </div>
-          </div>
-
-          <div class="modal-footer">
-            <button type="button" class="btn-secondary" id="cancelHabitBtn">Cancel</button>
-            <button type="submit" class="btn-primary" id="saveHabitBtn">Save Habit</button>
-          </div>
-        </form>
-      </div>
-    </div>
-
-    <!-- Modal: Log Progress & Notes -->
-    <div class="modal-overlay hidden" id="logModal">
-      <div class="modal-box">
-        <div class="modal-header">
-          <h2 id="logModalTitle">Log Habit Progress</h2>
-          <button class="btn-close" id="closeLogModalBtn">
-            <i data-lucide="x"></i>
-          </button>
-        </div>
-        <form id="logForm" class="modal-form">
-          <input type="hidden" id="logHabitId">
-          <p class="modal-subtitle" id="logHabitSubtitle"></p>
-
-          <div class="form-group">
-            <label for="logCountInput">Progress Value (<span id="logUnitLabel">times</span>)</label>
-            <div class="counter-input-row">
-              <button type="button" class="counter-btn" id="decLogBtn">-</button>
-              <input type="number" id="logCountInput" min="0" required>
-              <button type="button" class="counter-btn" id="incLogBtn">+</button>
-            </div>
-            <small class="helper-text" id="logTargetHelper">Target: 1</small>
-          </div>
-
-          <div class="form-group">
-            <label for="logNotesInput">Reflection / Notes</label>
-            <textarea id="logNotesInput" rows="2" placeholder="How did it feel today? Any wins or challenges?"></textarea>
-          </div>
-
-          <div class="modal-footer">
-            <button type="button" class="btn-secondary" id="cancelLogBtn">Cancel</button>
-            <button type="submit" class="btn-primary">Save Progress</button>
-          </div>
-        </form>
-      </div>
-    </div>
-
-    <!-- Modal: Backup & Restore (JSON / SQLite) -->
-    <div class="modal-overlay hidden" id="backupModal">
-      <div class="modal-box">
-        <div class="modal-header">
-          <h2>Backup & Data Management</h2>
-          <button class="btn-close" id="closeBackupModalBtn">
-            <i data-lucide="x"></i>
-          </button>
-        </div>
-        <div class="backup-content">
-          <div class="backup-card">
-            <div class="backup-icon"><i data-lucide="download"></i></div>
-            <div class="backup-desc">
-              <h4>Export JSON Backup</h4>
-              <p>Download all your habits and completion logs as a portable JSON file.</p>
-            </div>
-            <button class="btn-secondary" id="exportJsonBtn">Download JSON</button>
-          </div>
-
-          <div class="backup-card">
-            <div class="backup-icon"><i data-lucide="upload"></i></div>
-            <div class="backup-desc">
-              <h4>Restore from JSON</h4>
-              <p>Import habits and historical logs from a previously saved JSON backup.</p>
-            </div>
-            <label class="btn-secondary file-upload-label">
-              <span>Choose File</span>
-              <input type="file" id="importJsonFileInput" accept=".json" class="hidden-file-input">
-            </label>
-          </div>
-
-          <div class="backup-card danger-zone">
-            <div class="backup-icon"><i data-lucide="refresh-cw"></i></div>
-            <div class="backup-desc">
-              <h4>Reset Demo Data</h4>
-              <p>Reload sample habits and 14 days of realistic streak history.</p>
-            </div>
-            <button class="btn-danger-outline" id="reseedDemoBtn">Reset Demo</button>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Toast Notification Container -->
-    <div id="toastContainer" class="toast-container"></div>
-
-  </div>
+  </div> <!-- /device-stage -->
 
   <script src="/static/app.js"></script>
 </body>
